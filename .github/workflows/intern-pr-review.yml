@@ -112,8 +112,17 @@ jobs:
               errors.append("“测试结果”中的“测试命令”必须填写实际执行的命令。")
           if not test_result or len(test_result.group(1).strip()) < 2:
               errors.append("“测试结果”中的“测试结果”必须填写实际结果。")
-          elif re.search(r"待填写|未执行|没有测试|N/?A|TODO", test_result.group(1), flags=re.IGNORECASE):
-              errors.append("测试结果不能使用待填写、未执行、N/A 或类似占位内容。")
+          else:
+              # 先去掉链接地址，英文占位词只按独立单词匹配，
+              # 避免 centurion/actions 之类的链接或 final、signal 等单词被误判为 N/A。
+              result_text = re.sub(r"\]\([^)\s]*\)", "]", test_result.group(1))
+              result_text = re.sub(r"https?://\S+", " ", result_text)
+              if re.search(
+                  r"待填写|未执行|没有测试|(?<![A-Za-z0-9/])(?:N/?A|TODO)(?![A-Za-z0-9/])",
+                  result_text,
+                  flags=re.IGNORECASE,
+              ):
+                  errors.append("测试结果不能使用待填写、未执行、N/A 或类似占位内容。")
 
           if errors:
               for error in errors:
